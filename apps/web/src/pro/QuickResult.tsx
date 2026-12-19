@@ -118,7 +118,7 @@ export function QuickResult({ roomId, reload }: { roomId: string; reload: () => 
         setTieBreak(result.tieBreak)
         ocr.current = result.error ? null : { model: result.model ?? 'gemini', scores: next.join('-') + JSON.stringify(result.tieBreak) }
         setScores(next)
-        setPhotoNote((result.error ? result.error + '. ' : '') + 'Read ' + next.join('–') + (result.tieBreak ? ' · ' + tieBreakLabel(result.tieBreak) : '') + '. Check it, then save.')
+        setPhotoNote((result.error ? result.error + '. ' : '') + 'Read ' + next.join('–') + ' from the picture' + (result.tieBreak ? ' · ' + tieBreakLabel(result.tieBreak) : '') + '. Check it, then save.')
       }
     } catch (failure) {
       const reason = failure instanceof Error ? failure.message : ''
