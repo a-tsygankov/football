@@ -1,3 +1,4 @@
+import { tieBreakLabel } from '../gameNight/TieBreakFields.js'
 import { useEffect, useState } from 'react'
 import {
   type MatchHistoryEntry,
@@ -154,7 +155,7 @@ function MatchCard({
       >
         <span>{formatLocal(match.occurredAt)}</span>
         <span>
-          {match.format} • {RESULT_LABEL[match.result]}
+          {match.format} • {match.tieBreak ? tieBreakLabel(match.tieBreak) : RESULT_LABEL[match.result]}
         </span>
       </div>
       <div

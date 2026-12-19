@@ -1,3 +1,4 @@
+import { tieBreakLabel } from './TieBreakFields.js'
 import type { AnalysePhotoResponse, Club } from '@fc26/shared'
 import { ClubAvatar } from '../../components/FcClubPanel.jsx'
 import {
@@ -27,6 +28,7 @@ export function PhotoResultPreview({
   if (result.result === 'home') resultLabel = 'Home win'
   else if (result.result === 'away') resultLabel = 'Away win'
   else if (result.result === 'draw') resultLabel = 'Draw'
+  if (result.tieBreak) resultLabel = tieBreakLabel(result.tieBreak)
 
   return (
     <div
@@ -63,7 +65,7 @@ export function PhotoResultPreview({
       </div>
 
       {/* Error state */}
-      {result.error && !hasScore ? (
+      {result.error ? (
         <div style={{ display: 'grid', gap: 12 }}>
           <div
             style={{

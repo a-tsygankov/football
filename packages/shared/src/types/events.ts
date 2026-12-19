@@ -29,6 +29,13 @@ export type EventType =
 
 export type GameResult = 'home' | 'away' | 'draw'
 
+export interface TieBreak {
+  method: 'golden_goal' | 'silver_goal' | 'penalties'
+  winner: 'home' | 'away'
+  homePenalties?: number
+  awayPenalties?: number
+}
+
 export interface GameSide {
   /** Length 1 for size=2, length 2 for size=4. */
   gamerIds: readonly GamerId[]
@@ -181,6 +188,7 @@ export interface GameRecordedEvent {
   home: GameSide
   away: GameSide
   result: GameResult
+  tieBreak?: TieBreak
   /** Squad version (R2 directory name) used at draw time. */
   squadVersion: string
   /** Which selection strategy picked the gamers (`'manual'` if hand-picked). */

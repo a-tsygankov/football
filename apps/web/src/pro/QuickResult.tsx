@@ -1,3 +1,5 @@
+import { TieBreakFields, tieBreakReady, tieBreakLabel } from '../features/gameNight/TieBreakFields.js'
+import type { TieBreak } from '@fc26/shared'
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Image as ImageIcon, Plus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -20,6 +22,7 @@ export function QuickResult({ roomId, reload }: { roomId: string; reload: () => 
   const [room, setRoom] = useState<RoomBootstrapResponse | null>(null)
   const [sides, setSides] = useState<Sides>([[], []])
   const [scores, setScores] = useState(['', ''])
+  const [tieBreak, setTieBreak] = useState<TieBreak | undefined>()
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [reading, setReading] = useState(false)
@@ -39,6 +42,7 @@ export function QuickResult({ roomId, reload }: { roomId: string; reload: () => 
     setError('')
     setPhotoNote('')
     setScores(['', ''])
+    setTieBreak(undefined)
     setLive(null)
     ocr.current = null
     Promise.all([apiJson<RoomBootstrapResponse>(path + '/bootstrap'), apiJson<MatchHistoryResponse>(path + '/match-history?scope=all')])
@@ -77,9 +81,10 @@ export function QuickResult({ roomId, reload }: { roomId: string; reload: () => 
       const { nightId, game } = await ensureGame(room)
       const homeScore = Number(scores[0])
       const awayScore = Number(scores[1])
-      const fromPicture = ocr.current?.scores === scores.join('-')
+      const fromPicture = ocr.current?.scores === scores.join('-') + JSON.stringify(tieBreak)
       await post(games(nightId) + '/' + game.id + '/result', {
-        homeScore, awayScore, result: homeScore === awayScore ? 'draw' : homeScore > awayScore ? 'home' : 'away',
+        homeScore, awayScore, result: tieBreak?.winner ?? (homeScore === awayScore ? 'draw' : homeScore > awayScore ? 'home' : 'away'),
+        ...(tieBreak ? { tieBreak } : {}),
         ...(fromPicture ? { entryMethod: 'ocr', ocrModel: ocr.current!.model } : {}),
       })
       toast.success('Saved · ' + homeScore + '–' + awayScore)
@@ -110,9 +115,10 @@ export function QuickResult({ roomId, reload }: { roomId: string; reload: () => 
         setPhotoNote((result.error ?? 'No score could be read from that picture. Enter it by hand.') + liveNote)
       } else {
         const next = [String(result.homeScore), String(result.awayScore)]
-        ocr.current = { model: result.model ?? 'gemini', scores: next.join('-') }
+        setTieBreak(result.tieBreak)
+        ocr.current = result.error ? null : { model: result.model ?? 'gemini', scores: next.join('-') + JSON.stringify(result.tieBreak) }
         setScores(next)
-        setPhotoNote('Read ' + next.join('–') + ' from the picture. Check it, then save.')
+        setPhotoNote((result.error ? result.error + '. ' : '') + 'Read ' + next.join('–') + ' from the picture' + (result.tieBreak ? ' · ' + tieBreakLabel(result.tieBreak) : '') + '. Check it, then save.')
       }
     } catch (failure) {
       const reason = failure instanceof Error ? failure.message : ''
@@ -127,7 +133,7 @@ export function QuickResult({ roomId, reload }: { roomId: string; reload: () => 
 
   const selected = sides.flat()
   const sidesValid = selected.every(Boolean) && new Set(selected).size === selected.length
-  const valid = sidesValid && scores.every(score => /^\d{1,3}$/.test(score))
+  const valid = sidesValid && scores.every(score => /^\d{1,3}$/.test(score)) && tieBreakReady(tieBreak) && (!tieBreak || (Number(scores[0]) === Number(scores[1]) || (tieBreak.method !== 'penalties' && (Number(scores[0]) > Number(scores[1]) ? 'home' : 'away') === tieBreak.winner)))
   const busy = saving || reading
   const sidesFixed = live !== null
   return <div className="quick-action"><Sheet open={open} onOpenChange={next => { if (!locked.current) setOpen(next) }}>
@@ -145,10 +151,11 @@ export function QuickResult({ roomId, reload }: { roomId: string; reload: () => 
                 <option value="">Choose player</option>{available.map(gamer => <option key={gamer.id} value={gamer.id} disabled={selected.includes(gamer.id) && gamer.id !== id}>{gamer.name}</option>)}
               </select>)}
               {!sidesFixed && <button type="button" onClick={() => change(players.length === 1 ? [...players, ''] : players.slice(0, 1))}>{players.length === 1 ? '+ Teammate' : 'Remove teammate'}</button>}
-              <input aria-label={label + ' final score'} inputMode="numeric" placeholder="0" maxLength={3} value={scores[side]} onChange={event => setScores(scores.map((old, index) => index === side ? event.target.value : old))} />
+              <input aria-label={label + ' final score'} inputMode="numeric" placeholder="0" maxLength={3} value={scores[side]} onChange={event => { setTieBreak(undefined); setScores(scores.map((old, index) => index === side ? event.target.value : old)) }} />
             </fieldset>
           })}</div>
           {!sidesFixed && <button className="quick-swap" type="button" disabled={busy} onClick={() => setSides([sides[1], sides[0]])}>⇄ Swap sides</button>}
+          {scores.every(score => /^\d{1,3}$/.test(score)) && (Number(scores[0]) === Number(scores[1]) || tieBreak) && <TieBreakFields value={tieBreak} onChange={setTieBreak} disabled={busy} />}
           <div className="quick-photo" role="group" aria-label="Read the score from a picture">
             {/* Two inputs because `capture` is all-or-nothing: with it a phone
                 opens the camera and offers no gallery, without it most phones

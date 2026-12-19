@@ -117,3 +117,35 @@ describe('wager settlement', () => {
     ])
   })
 })
+
+describe('tie-break result recording', () => {
+  it.each(['penalties', 'golden_goal', 'silver_goal'] as const)('preserves the score and settles on the %s winner', async method => {
+    const app = buildTestApp()
+    const seed = await seedLiveGame(app)
+    await placeBet(app, seed, seed.ann, 'home', 50)
+    await placeBet(app, seed, seed.cy, 'draw', 50)
+    const tieBreak = { method, winner: 'home' as const, ...(method === 'penalties' ? { homePenalties: 5, awayPenalties: 4 } : {}) }
+    const response = await req(app, `/api/rooms/${seed.roomId}/game-nights/${seed.nightId}/games/${seed.gameId}/result`, {
+      method: 'POST', headers: { cookie: seed.cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ result: 'home', homeScore: 2, awayScore: 2, tieBreak }),
+    })
+    expect(response.status).toBe(200)
+    const recorded = app.events.events.find(e => e.payload.type === 'game_recorded')!.payload as GameRecordedEvent
+    expect(recorded.tieBreak).toEqual(tieBreak)
+    expect([recorded.home.score, recorded.away.score]).toEqual([2,2])
+    expect(recorded.result).toBe('home')
+    expect(recorded.wagers?.map(w => w.payout)).toEqual([100,0])
+  })
+  it('rejects contradictory penalty scores without settling bets', async () => {
+    const app = buildTestApp()
+    const seed = await seedLiveGame(app)
+    await placeBet(app, seed, seed.ann, 'home', 50)
+    const response = await req(app, `/api/rooms/${seed.roomId}/game-nights/${seed.nightId}/games/${seed.gameId}/result`, {
+      method: 'POST', headers: { cookie: seed.cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ result: 'home', homeScore: 2, awayScore: 2, tieBreak: { method: 'penalties', winner: 'home', homePenalties: 3, awayPenalties: 5 } }),
+    })
+    expect(response.status).toBe(400)
+    expect(app.events.events.some(e => e.payload.type === 'game_recorded')).toBe(false)
+    expect(await app.bets.listByGame(seed.gameId)).toHaveLength(1)
+  })
+})
