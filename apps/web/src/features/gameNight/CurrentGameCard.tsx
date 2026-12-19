@@ -1,4 +1,4 @@
-import { TieBreakFields, tieBreakReady } from './TieBreakFields.js'
+import { TieBreakFields, tieBreakReady, tieBreakLabel } from './TieBreakFields.js'
 import type { TieBreak } from '@fc26/shared'
 import { useMemo, useState } from 'react'
 import {
@@ -249,7 +249,8 @@ export function CurrentGameCard({
         {trimmedHomeScore !== '' && trimmedAwayScore !== '' && Number(trimmedHomeScore) === Number(trimmedAwayScore) && <TieBreakFields value={tieBreak} onChange={setTieBreak} disabled={busy !== null} />}
         <ResultButtons
           busy={busy}
-          scorePairReady={scorePairReady && tieBreakReady(tieBreak)}
+          scorePairReady={scorePairReady}
+          tieBreak={tieBreak}
           homeScoreValue={trimmedHomeScore}
           awayScoreValue={trimmedAwayScore}
           onSubmit={(result) => { if (result !== 'draw') setTieBreak(undefined); void submitResult(result) }}
@@ -305,12 +306,14 @@ function ResultButtons({
   scorePairReady,
   homeScoreValue,
   awayScoreValue,
+  tieBreak,
   onSubmit,
 }: {
   busy: BusyState
   scorePairReady: boolean
   homeScoreValue: string
   awayScoreValue: string
+  tieBreak?: TieBreak
   onSubmit: (result: 'home' | 'away' | 'draw') => void
 }) {
   const bothFilled = homeScoreValue.length > 0 && awayScoreValue.length > 0
@@ -322,12 +325,12 @@ function ResultButtons({
     const derived: 'home' | 'away' | 'draw' =
       h > a ? 'home' : h < a ? 'away' : 'draw'
     const outcomeLabel =
-      derived === 'home' ? 'Home win' : derived === 'away' ? 'Away win' : 'Draw'
+      derived === 'draw' && tieBreak ? tieBreakLabel(tieBreak) : derived === 'home' ? 'Home win' : derived === 'away' ? 'Away win' : 'Draw'
     return (
       <div style={{ display: 'grid', gap: 6 }}>
         <button
           type="button"
-          disabled={busy !== null}
+          disabled={busy !== null || (derived === 'draw' && !tieBreakReady(tieBreak))}
           data-result={derived}
           onClick={() => onSubmit(derived)}
           style={{ ...primaryButtonStyle, padding: '12px 8px', fontSize: 14 }}
