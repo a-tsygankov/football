@@ -9,7 +9,7 @@ import type {
   RoomSummary,
   SquadPlatform,
 } from './domain.js'
-import type { BetEventPayload, GameResult, WagerSettlement } from './events.js'
+import type { BetEventPayload, GameResult, TieBreak, WagerSettlement } from './events.js'
 import type { ChipLedgerEntry, ChipTransfer } from '../wager/ledger.js'
 import type { MoneyEntry } from '../wager/money.js'
 import type {
@@ -142,6 +142,7 @@ export interface CurrentGameResponse {
 }
 
 export interface RecordCurrentGameResultRequest {
+  tieBreak?: TieBreak
   result: GameResult
   homeScore?: number | null
   awayScore?: number | null
@@ -226,6 +227,7 @@ export interface MatchHistorySide {
 
 /** A single past game in a drill-down, most-recent-first. */
 export interface MatchHistoryEntry {
+  tieBreak?: TieBreak
   eventId: EventId
   gameId: GameId
   gameNightId: GameNightId
@@ -304,6 +306,7 @@ export interface AnalysePhotoRequest {
 }
 
 export interface AnalysePhotoResponse {
+  tieBreak?: TieBreak
   homeTeam: string | null
   awayTeam: string | null
   homeScore: number | null
