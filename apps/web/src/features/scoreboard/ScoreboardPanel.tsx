@@ -166,6 +166,16 @@ export function ScoreboardPanel({
                           </div>
                         </div>
                         <ScoreStats row={row} />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }} aria-label="Recent form, newest first">
+                          <span style={{ fontSize: 12, marginRight: 4 }}>Last 5</span>
+                          {Array.from({ length: 5 }, (_, i) => {
+                            const result = row.recentForm?.[i]
+                            return <span key={i} title={result === 'W' ? 'Win' : result === 'D' ? 'Draw' : result === 'L' ? 'Loss' : 'No match'} style={{
+                              display: 'inline-grid', placeItems: 'center', width: 23, height: 23, borderRadius: 5, fontSize: 12, fontWeight: 700,
+                              color: result ? '#fff' : '#64748b', background: result === 'W' ? '#166534' : result === 'L' ? '#b91c1c' : result === 'D' ? '#64748b' : '#e2e8f0',
+                            }}>{result ?? '–'}</span>
+                          })}
+                        </div>
                         <div className="score-line" style={{ fontSize: 14, opacity: 0.76 }}>
                           {row.points} pts • {row.stats.wins}-{row.stats.draws}-{row.stats.losses} •{' '}
                           {row.stats.gamesPlayed} games • Win rate {formatPercent(row.winRate)} • GD{' '}
