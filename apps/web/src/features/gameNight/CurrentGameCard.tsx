@@ -1,3 +1,5 @@
+import { TieBreakFields, tieBreakReady } from './TieBreakFields.js'
+import type { TieBreak } from '@fc26/shared'
 import { useMemo, useState } from 'react'
 import {
   type AnalysePhotoResponse,
@@ -63,6 +65,7 @@ export function CurrentGameCard({
   const [awayScore, setAwayScore] = useState('')
   const [interruptComment, setInterruptComment] = useState('')
   const [ocrUsed, setOcrUsed] = useState(false)
+  const [tieBreak, setTieBreak] = useState<TieBreak | undefined>()
   const trimmedHomeScore = homeScore.trim()
   const trimmedAwayScore = awayScore.trim()
   const hasScoreEntry = trimmedHomeScore.length > 0 || trimmedAwayScore.length > 0
@@ -93,11 +96,13 @@ export function CurrentGameCard({
     const nextHomeScore = trimmedHomeScore.length > 0 ? Number.parseInt(trimmedHomeScore, 10) : null
     const nextAwayScore = trimmedAwayScore.length > 0 ? Number.parseInt(trimmedAwayScore, 10) : null
     await onRecordGameResult({
-      result,
+      result: result === 'draw' ? tieBreak?.winner ?? result : result,
+      ...(result === 'draw' && tieBreak ? { tieBreak } : {}),
       homeScore: nextHomeScore,
       awayScore: nextAwayScore,
       ...(ocrUsed ? { entryMethod: 'ocr' as const, ocrModel: 'gemini' } : {}),
     })
+    setTieBreak(undefined)
     setHomeScore('')
     setAwayScore('')
     setInterruptComment('')
@@ -119,6 +124,7 @@ export function CurrentGameCard({
     awayClubName?: string | null,
     homeClubIdOverride?: number | null,
     awayClubIdOverride?: number | null,
+    recognisedTieBreak?: TieBreak,
   ): void {
     setHomeScore(String(hScore))
     setAwayScore(String(aScore))
@@ -127,6 +133,7 @@ export function CurrentGameCard({
       result,
       homeScore: hScore,
       awayScore: aScore,
+      ...(recognisedTieBreak ? { tieBreak: recognisedTieBreak } : {}),
       entryMethod: 'ocr',
       ocrModel: model ?? 'gemini',
       homeClubName: homeClubName ?? null,
@@ -239,12 +246,13 @@ export function CurrentGameCard({
           onInterruptGame={() => void submitInterrupt()}
           onOpen={onLockBets}
         />
+        {trimmedHomeScore !== '' && trimmedAwayScore !== '' && Number(trimmedHomeScore) === Number(trimmedAwayScore) && <TieBreakFields value={tieBreak} onChange={setTieBreak} disabled={busy !== null} />}
         <ResultButtons
           busy={busy}
-          scorePairReady={scorePairReady}
+          scorePairReady={scorePairReady && tieBreakReady(tieBreak)}
           homeScoreValue={trimmedHomeScore}
           awayScoreValue={trimmedAwayScore}
-          onSubmit={(result) => void submitResult(result)}
+          onSubmit={(result) => { if (result !== 'draw') setTieBreak(undefined); void submitResult(result) }}
         />
       </div>
       <div
