@@ -1,3 +1,4 @@
+import { LiveAvailability } from './LiveAvailability.js'
 import { useEffect, useMemo, useState } from 'react'
 import {
   type BetId,
@@ -312,6 +313,8 @@ export function GameCreationPanel({
       }
     >
       {bootstrap.currentGame ? (
+        <>
+        {proRoster && <LiveAvailability gamers={bootstrap.gamers} game={bootstrap.currentGame} busy={busy !== null} toggle={proRoster.toggle} />}
         <CurrentGameCard
           busy={busy}
           currentGame={bootstrap.currentGame}
@@ -353,6 +356,7 @@ export function GameCreationPanel({
               : Promise.reject(new Error('No active game night'))
           }
         />
+        </>
       ) : (
         <>
           <div style={{ marginBottom: 14 }}>
