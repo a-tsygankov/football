@@ -161,7 +161,14 @@ const createCurrentGameSchema = z.discriminatedUnion('allocationMode', [
   }),
 ])
 
+const tieBreakSchema = z.object({
+  method: z.enum(['golden_goal', 'silver_goal', 'penalties']),
+  winner: z.enum(['home', 'away']),
+  homePenalties: z.number().int().min(0).max(999).optional(),
+  awayPenalties: z.number().int().min(0).max(999).optional(),
+})
 const recordCurrentGameSchema = z.object({
+  tieBreak: tieBreakSchema.optional(),
   result: z.enum(['home', 'away', 'draw']),
   homeScore: z.number().int().min(0).nullable().optional(),
   awayScore: z.number().int().min(0).nullable().optional(),
@@ -1099,7 +1106,7 @@ roomRoutes.post('/rooms/:roomId/game-nights/:gameNightId/games/:gameId/result', 
   }
 
   const body = parsed.data satisfies RecordCurrentGameResultRequest
-  const scores = validateRecordedScores(body.result, body.homeScore, body.awayScore)
+  const scores = validateRecordedScores(body.result, body.homeScore, body.awayScore, body.tieBreak)
   if (!scores.ok) {
     return c.json({ error: scores.error }, 400)
   }
@@ -1141,6 +1148,7 @@ roomRoutes.post('/rooms/:roomId/game-nights/:gameNightId/games/:gameId/result', 
         score: scores.awayScore,
       },
     result: body.result,
+    ...(body.tieBreak ? { tieBreak: body.tieBreak } : {}),
     squadVersion: latestSquadVersion?.version ?? 'unknown',
     selectionStrategyId: activeGame.selectionStrategyId,
     entryMethod: body.entryMethod ?? 'manual',
@@ -1278,6 +1286,12 @@ roomRoutes.post('/rooms/:roomId/game-nights/:gameNightId/games/:gameId/analyse-p
       else inferredResult = 'draw'
     }
 
+    const tieBreakParsed = tieBreakSchema.safeParse(parsed2.tieBreak)
+    const tieBreak = confident && tieBreakParsed.success &&
+      validateRecordedScores(tieBreakParsed.data.winner, homeScoreVal, awayScoreVal, tieBreakParsed.data).ok
+      ? tieBreakParsed.data : undefined
+    if (tieBreak) inferredResult = tieBreak.winner
+    if (parsed2.tieBreak != null && !tieBreak) inferredResult = null
     const teamsProvided = homeTeam != null || awayTeam != null
     const teamsMatched = teamsProvided ? aiTeamsMatched : false
 
@@ -1288,7 +1302,8 @@ roomRoutes.post('/rooms/:roomId/game-nights/:gameNightId/games/:gameId/analyse-p
       awayScore: awayScoreVal,
       teamsMatched,
       result: inferredResult,
-      error: !confident ? 'AI was not confident about the result' : null,
+      ...(tieBreak ? { tieBreak } : {}),
+      error: parsed2.tieBreak != null && !tieBreak ? 'Unclear tie-break; verify manually' : !confident ? 'AI was not confident about the result' : null,
       model: usedModel,
     }
     return c.json(response)
@@ -1533,6 +1548,7 @@ async function buildMatchHistory(
       occurredAt: payload.occurredAt,
       format: payload.format,
       result: payload.result,
+      ...(payload.tieBreak ? { tieBreak: payload.tieBreak } : {}),
       home: resolveSide(payload.home, payload.result === 'home'),
       away: resolveSide(payload.away, payload.result === 'away'),
     }
@@ -1757,6 +1773,7 @@ function validateRecordedScores(
   result: GameRecordedEvent['result'],
   rawHomeScore: number | null | undefined,
   rawAwayScore: number | null | undefined,
+  tieBreak?: GameRecordedEvent['tieBreak'],
 ):
   | { ok: true; homeScore: number | null; awayScore: number | null }
   | { ok: false; error: string } {
@@ -1764,6 +1781,18 @@ function validateRecordedScores(
   const awayScore = rawAwayScore ?? null
   const oneMissing = (homeScore === null) !== (awayScore === null)
   if (oneMissing) return { ok: false, error: 'score_pair_required' }
+  if (tieBreak) {
+    const hp = tieBreak.homePenalties, ap = tieBreak.awayPenalties
+    if (result !== tieBreak.winner || homeScore === null || awayScore === null ||
+      (hp === undefined) !== (ap === undefined) ||
+      (tieBreak.method !== 'penalties' && (hp !== undefined || ap !== undefined)) ||
+      (tieBreak.method === 'penalties' && homeScore !== awayScore) ||
+      (hp !== undefined && ap !== undefined && (hp === ap || (hp > ap ? 'home' : 'away') !== result)) ||
+      (homeScore !== awayScore && (homeScore > awayScore ? 'home' : 'away') !== result)) {
+      return { ok: false, error: 'invalid_tiebreak' }
+    }
+    return { ok: true, homeScore, awayScore }
+  }
   if (homeScore === null && awayScore === null) {
     return { ok: true, homeScore: null, awayScore: null }
   }
