@@ -1,3 +1,4 @@
+import { recentForm } from './recent-form.js'
 import { nanoid } from 'nanoid'
 import {
   canonicaliseClubs,
@@ -1576,8 +1577,12 @@ async function buildScoreboard(
 ): Promise<RoomScoreboardResponse> {
   const gamers = await c.get('deps').gamers.listByRoom(roomId)
   const gamersById = new Map(gamers.map((gamer) => [gamer.id, toPublicGamer(gamer)]))
-  const recordedEvents = (await c.get('deps').events.listByRoom(roomId))
-    .filter((event): event is typeof event & { payload: GameRecordedEvent } => event.payload.type === 'game_recorded')
+  const allEvents = await c.get('deps').events.listByRoom(roomId)
+  const voided = new Set(allEvents.flatMap(event => event.payload.type === 'game_voided' ? [event.payload.gameId] : []))
+  const recordedEvents = allEvents.filter((event): event is typeof event & { payload: GameRecordedEvent } =>
+    event.payload.type === 'game_recorded' && !voided.has(event.payload.gameId))
+  const form = recentForm(recordedEvents)
+  const soloForm = recentForm(recordedEvents, true)
   const gamerRows = (await c.get('deps').projections.listGamerPointsByRoom(roomId))
     .map((stats) => {
       const gamer = gamersById.get(stats.gamerId)
@@ -1605,8 +1610,8 @@ async function buildScoreboard(
 
   return {
     roomId,
-    gamerRows,
-    gamerRowsWithoutTeamGames,
+    gamerRows: gamerRows.map(row => ({ ...row, recentForm: form.get(row.gamer.id) ?? [] })),
+    gamerRowsWithoutTeamGames: gamerRowsWithoutTeamGames.map(row => ({ ...row, recentForm: soloForm.get(row.gamer.id) ?? [] })),
     gamerTeamRows,
     updatedAt:
       updatedAtCandidates.length > 0 ? Math.max(...updatedAtCandidates) : null,
