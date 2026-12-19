@@ -179,3 +179,15 @@
 @media(max-width:540px){.club .fc-teams-note{display:none}}
 .quick-sheet h2{font-size:22px;font-weight:750;letter-spacing:-.03em}
 .chart-body>a{color:inherit;text-decoration:underline;text-underline-offset:4px;font-size:14px}
+
+/* Compact match-night view, opt-in only. */
+.focus-toggle{margin-left:auto;border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px;padding:8px 12px;min-height:44px;font:inherit;cursor:pointer}
+.club[data-focus="true"] .mast-inner{padding-block:8px}
+.club[data-focus="true"] .identity{display:none}
+.club[data-focus="true"] .edition{padding-bottom:0;border:0}
+.quick-lineup{display:block;min-height:44px;overflow-wrap:anywhere;text-align:center}
+.quick-custom[hidden]{display:none!important}
+.quick-score-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px}
+.quick-score-stepper button{min-height:44px;font-size:1.25rem}
+.quick-score-stepper input{min-width:0;width:100%;text-align:center;font-size:1.5rem;font-variant-numeric:tabular-nums}
+@media(max-width:370px){.quick-score-stepper{grid-template-columns:36px minmax(0,1fr) 36px}}

@@ -17,6 +17,7 @@ const post = <ResponseType,>(url: string, body: unknown) => apiJson<ResponseType
 
 export function QuickResult({ roomId, reload }: { roomId: string; reload: () => Promise<void> }) {
   const [open, setOpen] = useState(false)
+  const [custom, setCustom] = useState(false)
   const [room, setRoom] = useState<RoomBootstrapResponse | null>(null)
   const [sides, setSides] = useState<Sides>([[], []])
   const [scores, setScores] = useState(['', ''])
@@ -36,6 +37,7 @@ export function QuickResult({ roomId, reload }: { roomId: string; reload: () => 
     if (!open) return
     let cancelled = false
     setRoom(null)
+    setCustom(false)
     setError('')
     setPhotoNote('')
     setScores(['', ''])
@@ -141,13 +143,19 @@ export function QuickResult({ roomId, reload }: { roomId: string; reload: () => 
             const available = sidesFixed ? room.gamers : gamers
             function change(next: string[]) { setSides(side === 0 ? [next, sides[1]] : [sides[0], next]) }
             return <fieldset key={label} disabled={busy} data-side={label.toLowerCase()}><legend>{label}</legend>
+              {!custom && <strong className="quick-lineup">{players.map(id => available.find(g => g.id === id)?.name ?? 'Choose gamer').join(' + ')}</strong>}
+              <div hidden={!custom} className="quick-custom">
               {players.map((id, index) => <select key={index} aria-label={label + ' player ' + (index + 1)} value={id} disabled={sidesFixed} onChange={event => change(players.map((old, pos) => pos === index ? event.target.value : old))}>
                 <option value="">Choose player</option>{available.map(gamer => <option key={gamer.id} value={gamer.id} disabled={selected.includes(gamer.id) && gamer.id !== id}>{gamer.name}</option>)}
               </select>)}
               {!sidesFixed && <button type="button" onClick={() => change(players.length === 1 ? [...players, ''] : players.slice(0, 1))}>{players.length === 1 ? '+ Teammate' : 'Remove teammate'}</button>}
+              </div>
+              <div className="quick-score-stepper"><button type="button" aria-label={label + " decrease score"} onClick={() => setScores(old => old.map((v,i) => i === side ? String(Math.max(0, Number(v || 0)-1)) : v))}>−</button>
               <input aria-label={label + ' final score'} inputMode="numeric" placeholder="0" maxLength={3} value={scores[side]} onChange={event => setScores(scores.map((old, index) => index === side ? event.target.value : old))} />
+              <button type="button" aria-label={label + ' increase score'} onClick={() => setScores(old => old.map((v,i) => i === side ? String(Math.min(999, Number(v || 0)+1)) : v))}>+</button></div>
             </fieldset>
           })}</div>
+          {!sidesFixed && <button type="button" className="quick-swap" aria-expanded={custom} onClick={() => setCustom(!custom)}>{custom ? "Use compact lineup" : "Change lineup"}</button>}
           {!sidesFixed && <button className="quick-swap" type="button" disabled={busy} onClick={() => setSides([sides[1], sides[0]])}>⇄ Swap sides</button>}
           <div className="quick-photo" role="group" aria-label="Read the score from a picture">
             {/* Two inputs because `capture` is all-or-nothing: with it a phone
