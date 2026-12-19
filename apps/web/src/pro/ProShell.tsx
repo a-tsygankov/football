@@ -21,10 +21,11 @@ export function ProShell({ edition, tagline, title, preview = false }: {
   title: string
   preview?: boolean
 }) {
-  return <MotionConfig reducedMotion="user"><div className="club" data-design="pro">
+  const [focus, setFocus] = useState(false)
+  return <MotionConfig reducedMotion="user"><div className="club" data-design="pro" data-focus={focus ? 'true' : 'false'}>
     <header className="mast">
       <div className="mast-inner">
-        <div className="edition"><span className="live-dot" /> {edition}</div>
+        <div className="edition"><span className="live-dot" /> {edition}<button type="button" className="focus-toggle" aria-pressed={focus} onClick={() => setFocus(!focus)}>{focus ? 'Full clubhouse' : 'Game night focus'}</button></div>
         <div className="identity"><div><p>{tagline}</p><h1>{title}</h1></div>
           <div className="pitch" aria-hidden="true"><i /><b /></div>
         </div>
@@ -33,7 +34,7 @@ export function ProShell({ edition, tagline, title, preview = false }: {
     <div className="playing"><App clubhouse preview={preview}roomOverview={(room, board, reload, route, revision) => route === 'scoreboard' || route === 'wager' ?
       <HistoryTable key={room.room.id + route} mode={route} room={room} revision={revision} /> : route === 'game' ? <>
       <div className="desk-heading"><div><p>Game night</p><h2>Match desk</h2></div><QuickResult key={room.room.id} roomId={room.room.id} reload={reload} /></div>
-      <ClubCharts board={board} />
+      {!focus && <ClubCharts board={board} />}
     </> : null} /></div>
     <Toaster position="top-center" richColors closeButton />
   </div></MotionConfig>
