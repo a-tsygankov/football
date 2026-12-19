@@ -1,3 +1,4 @@
+import type { TieBreak } from '@fc26/shared'
 import { useEffect, useState } from 'react'
 import {
   type AnalysePhotoResponse,
@@ -90,6 +91,7 @@ export function TvPhotoCapture({
      */
     homeClubIdOverride?: number | null,
     awayClubIdOverride?: number | null,
+    tieBreak?: TieBreak,
   ) => void
   onInterruptGame: () => void
   /** Fired when the capture opens, before a photo is taken. */
@@ -158,7 +160,7 @@ export function TvPhotoCapture({
   }
 
   function handleAccept(): void {
-    if (!analysisResult) return
+    if (!analysisResult || analysisResult.error) return
     const { homeScore, awayScore } = analysisResult
 
     if (homeScore == null || awayScore == null) return
@@ -191,6 +193,7 @@ export function TvPhotoCapture({
       analysisResult.awayTeam,
       homeClubIdOverride,
       awayClubIdOverride,
+      analysisResult.tieBreak,
     )
     resetState()
   }
