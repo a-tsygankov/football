@@ -2671,3 +2671,6 @@ The app is then pointed at it by writing `fc26:last-room-id` into
 
 ### Live match availability (2026-12-19)
 The Game screen shows availability switches for non-participating gamers while a match is live. Playing gamers are excluded from this control and locked in Roster. Existing PATCH gamer route updates the active pool while rejecting deactivation of current participants. Existing match and wager records remain untouched. UI-only release 0.1.46. Tests cover reserve controls and current-player protection; production deployment and physical device verification must be checked separately.
+
+### Scoreboard recent form (2026-12-19)
+Individual scoreboard rows show up to five personal completed match outcomes, newest first, with empty slots for fewer games. W/D/L derives from recorded final outcome (including tie-break winner), not score equality. Voided games are excluded; solo-only board excludes team matches. API field recentForm is optional for compatibility. No schema change. UI/worker/shared versions bumped independently. Physical mobile verification and deliberate sabotage check outstanding.
