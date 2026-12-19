@@ -6,6 +6,10 @@
 
 ---
 
+## Proposed change (2026-12-19): tie-break outcomes
+
+Optional `tieBreak` in match events, history and OCR results preserves method, winner and optional shootout score. Match goals are not penalty kicks. Existing result is the eventual winner for standings and wagering, not the regulation-time draw; old records are unchanged. Manual entry supports tied scores; OCR may also label a decisive golden/silver goal on an unequal final score. Confirm recognition before saving. Invalid score/winner combinations are rejected before settling bets. No migration; event schema remains 1. Proposed client 0.1.44, worker 0.1.22, shared 0.1.18. Verify UI, route tests, real EA screenshots and ledger settlement before release. Actual OCR screenshot tests and sabotage checks outstanding.
+
 ## Recent Changes (2026-11-27): last sides, and Roster off the bar
 
 Client only: `@fc26/web` `0.1.43`.
