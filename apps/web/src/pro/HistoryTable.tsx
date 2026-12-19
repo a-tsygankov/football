@@ -1,3 +1,4 @@
+import { tieBreakLabel } from '../features/gameNight/TieBreakFields.js'
 import { Fragment, useEffect, useState } from 'react'
 import type { BetHistoryResponse, MatchHistoryResponse, RoomBootstrapResponse } from '@fc26/shared'
 import { apiJson } from '../lib/api'
@@ -18,7 +19,7 @@ function resultRows(history: MatchHistoryResponse): Row[] {
     const home = match.home.gamers.map(gamer => gamer.name).join(' + ')
     const away = match.away.gamers.map(gamer => gamer.name).join(' + ')
     const score = match.home.score === null || match.away.score === null ? sides[match.result] : match.home.score + '–' + match.away.score
-    return { id: match.eventId, date: match.occurredAt, cells: [home, score, away],
+    return { id: match.eventId, date: match.occurredAt, cells: [home, match.tieBreak ? score + ' · ' + tieBreakLabel(match.tieBreak) : score, away],
       order: [home, (match.home.score ?? 0) + (match.away.score ?? 0), away],
       details: [match.format, match.result === 'draw' ? 'Draw' : sides[match.result] + ' win', ...[match.home.clubName, match.away.clubName].filter((club): club is string => !!club)] }
   })
