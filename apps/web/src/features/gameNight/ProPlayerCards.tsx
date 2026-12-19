@@ -85,6 +85,7 @@ export function ProPlayerCards({ room, eligible, assignments, assign, edit, togg
   function card(gamer: Gamer) {
     const change = changes.current.get(gamer.id), active = change?.to ?? gamer.active
     const side = assignments[gamer.id] ?? 'bench'
+    const playing = room.currentGame !== null && [...room.currentGame.homeGamerIds, ...room.currentGame.awayGamerIds].includes(gamer.id)
     const selectable = gamer.active && eligible.has(gamer.id) && !change && !busy
     const blocked = (next: Side) => !selectable || (next !== 'bench' && side !== next && room.gamers.filter(item => eligible.has(item.id) && assignments[item.id] === next).length >= 2)
     return <motion.article layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }}
@@ -92,8 +93,8 @@ export function ProPlayerCards({ room, eligible, assignments, assign, edit, togg
       <img alt="" src={gamer.avatarUrl || gamerFallbackAvatar(gamer.name)} />
       <div className="pro-name"><strong>{gamer.name}</strong>{last[gamer.id] && <small>Last: {last[gamer.id]}</small>}</div>
       <Switch.Root className="pro-toggle" checked={active} aria-label={gamer.name + ' availability'} data-availability={gamer.id}
-        onFocus={() => { focused.current = gamer.id }} disabled={change?.saving || (busy && !change)} onCheckedChange={() => schedule(gamer)}>
-        <span className="pro-track" aria-hidden="true"><Switch.Thumb className="pro-thumb" /></span>{active ? 'Active' : 'Inactive'}
+        onFocus={() => { focused.current = gamer.id }} disabled={playing || change?.saving || (busy && !change)} onCheckedChange={() => schedule(gamer)}>
+        <span className="pro-track" aria-hidden="true"><Switch.Thumb className="pro-thumb" /></span>{playing ? 'Playing' : active ? 'Active' : 'Inactive'}
       </Switch.Root>
       <button type="button" className="pro-more" aria-label={'Edit ' + gamer.name} onClick={() => edit(gamer)}><MoreHorizontal aria-hidden="true" size={18} /></button>
       {change && <small className="pro-pending">{change.saving ? 'Saving…' : 'Moving to ' + (active ? 'active' : 'inactive') + ' · Tap again to cancel'}</small>}

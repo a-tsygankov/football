@@ -191,3 +191,5 @@
 .quick-score-stepper button{min-height:44px;font-size:1.25rem}
 .quick-score-stepper input{min-width:0;width:100%;text-align:center;font-size:1.5rem;font-variant-numeric:tabular-nums}
 @media(max-width:370px){.quick-score-stepper{grid-template-columns:36px minmax(0,1fr) 36px}}
+
+.live-availability{display:grid;gap:8px;margin:0 0 16px;padding:12px;border:1px solid #cbd5e1;border-radius:12px}.live-availability h3,.live-availability p{margin:0}.live-availability p{font-size:.8rem;opacity:.8}.live-availability-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}.live-availability-row strong{min-width:0;overflow-wrap:anywhere}.live-availability-row .pro-toggle{min-height:44px;flex-shrink:0}

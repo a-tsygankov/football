@@ -2668,3 +2668,6 @@ The app is then pointed at it by writing `fc26:last-room-id` into
 ---
 
 **End of Handoff Document**
+
+### Live match availability (2026-12-19)
+The Game screen shows availability switches for non-participating gamers while a match is live. Playing gamers are excluded from this control and locked in Roster. Existing PATCH gamer route updates the active pool while rejecting deactivation of current participants. Existing match and wager records remain untouched. UI-only release 0.1.46. Tests cover reserve controls and current-player protection; production deployment and physical device verification must be checked separately.

@@ -256,10 +256,10 @@ export function RosterPanel({
                       <Button
                         size="sm"
                         variant={gamer.active ? 'outline' : 'default'}
-                        disabled={busy !== null}
+                        disabled={busy !== null || currentGameGamerIds.has(gamer.id)}
                         onClick={() => void onToggleGamer(gamer)}
                       >
-                        {busy === 'updating-gamer'
+                        {currentGameGamerIds.has(gamer.id) ? 'Playing' : busy === 'updating-gamer'
                           ? 'Saving...'
                           : gamer.active
                             ? 'Inactive'
