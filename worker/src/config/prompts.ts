@@ -22,7 +22,7 @@ The final score is displayed in a small horizontal bar at the top of the screen 
 
 The home team is always on the LEFT side of the score and the away team on the RIGHT side.
 
-The rest of the screen shows a post-match menu (items like "NEXT MATCH", "QUIT", "MATCH FACTS", "PERFORMANCE", "HIGHLIGHTER") and a replay/scene from the match -- ignore all of that. Focus ONLY on the score bar.
+The rest of the screen shows a post-match menu (items like "NEXT MATCH", "QUIT", "MATCH FACTS", "PERFORMANCE", "HIGHLIGHTER") and a replay/scene from the match -- ignore all of that. Also inspect explicit final-result banners for penalties, golden goal or silver goal. Never guess the winner from a tied score.
 
 Extract the final score and team names from the score bar. Return ONLY a JSON object:
 
@@ -31,7 +31,7 @@ Extract the final score and team names from the score bar. Return ONLY a JSON ob
   "awayTeam": "<team name from the RIGHT side of the score bar>",
   "homeScore": <integer goals for home team>,
   "awayScore": <integer goals for away team>,
-  "confident": true${context.homeTeam || context.awayTeam ? ',\n  "teamsMatched": true' : ''}
+  "tieBreak": null,\n  "confident": true${context.homeTeam || context.awayTeam ? ',\n  "teamsMatched": true' : ''}
 }`
 
   const teamLines: string[] = []
@@ -63,7 +63,7 @@ Ignore any gamer nicknames, gamertags, or PSN IDs visible elsewhere on screen --
 - The score is the two numbers separated by a dash (e.g. "6 - 2" means home scored 6, away scored 2).
 - Set "confident" to false if the score bar is not visible, unreadable, or the image is not a post-match screen.
 - If you cannot determine the score, set homeScore and awayScore to null.
-- Return ONLY valid JSON, no markdown fences, no explanation.`
+- If explicitly shown, return tieBreak as {method: \'penalties\' | \'golden_goal\' | \'silver_goal\', winner: \'home\' | \'away\'} with optional homePenalties and awayPenalties as a pair of integers. Use valid JSON double quotes. Penalty kicks are NOT match goals. Do not infer a tiebreak from a draw or a time indicator. If the winner or method is unclear, return null and confident false.\n- Return ONLY valid JSON, no markdown fences, no explanation.`
 
   return base + teamSection + rules
 }
