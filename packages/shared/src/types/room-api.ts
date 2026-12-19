@@ -177,6 +177,8 @@ export interface ResolveCurrentGameResponse {
 }
 
 export interface GamerScoreboardRow {
+  /** Last five completed matches, newest first, matching the scoreboard scope. */
+  recentForm?: ReadonlyArray<'W' | 'D' | 'L'>
   gamer: Gamer
   stats: GamerPoints
   points: number
